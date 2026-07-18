@@ -1,0 +1,68 @@
+{
+  "name": "lymocode",
+  "version": "1.0.0",
+  "description": "Python IDE - Lymo Code",
+  "author": "Lymo Code",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "mammoth": "^1.12.0",
+    "monaco-editor": "^0.55.1"
+  },
+  "build": {
+    "appId": "com.lymocode.app",
+    "productName": "Lymo Code",
+    "icon": "icon.ico",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "node_modules/**/*",
+      "!node_modules/electron/**/*",
+      "!node_modules/electron-builder/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "python-embed/",
+        "to": "python-embed/",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+         "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lymo Code"
+    },
+    "compression": "store",
+    "portable": {
+      "splashImage": null,
+      "artifactName": "LymoCode-portable.exe"
+    }
+  }
+}

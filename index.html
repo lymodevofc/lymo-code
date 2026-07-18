@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+:root {
+  --accent: var(--accent);
+  --accent-dark: var(--accent-dark);
+  --accent-hover: var(--accent-hover);
+  --ui-font-size: 12px;
+  --term-font-size: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #1e1e1e; color: #ccc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Settings Modal */
+#settings-overlay { position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10000;display:none;align-items:center;justify-content:center; }
+#settings-overlay.open { display:flex; }
+#settings-box { background:#252526;border:1px solid #3a3a3a;border-radius:10px;width:320px;padding:0;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.6); }
+#settings-box .s-head { display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #333; }
+
+/* Separator Modal */
+#sep-overlay { position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:11000;display:none;align-items:center;justify-content:center; }
+#sep-overlay.open { display:flex; }
+#sep-box { background:#252526;border:1px solid #3a3a3a;border-radius:10px;width:360px;padding:24px;box-shadow:0 8px 32px rgba(0,0,0,.6); }
+#settings-box .s-head span { font-size:14px;font-weight:600;color:#fff; }
+#settings-box .s-close { background:none;border:none;color:#666;font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px; }
+#settings-box .s-close:hover { color:#fff;background:#3a3a3a; }
+#settings-box .s-body { padding:18px; }
+#settings-box .s-label { font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;margin-top:16px; }
+#settings-box .s-label:first-child { margin-top:0; }
+.color-row { display:flex;gap:8px;flex-wrap:wrap; }
+.color-swatch { width:30px;height:30px;border-radius:6px;border:2px solid transparent;cursor:pointer;transition:transform .1s,border-color .15s; }
+.color-swatch:hover { transform:scale(1.12); }
+.color-swatch.active { border-color:#fff; }
+.font-row { display:flex;align-items:center;gap:10px; }
+.font-row button { background:#1e1e1e;border:1px solid #444;color:#ccc;width:28px;height:28px;border-radius:5px;cursor:pointer;font-size:16px;line-height:1;font-family:'Segoe UI',sans-serif; }
+.font-row button:hover { border-color:var(--accent);color:var(--accent); }
+.font-row .font-val { font-size:13px;color:#ddd;min-width:26px;text-align:center; }
+.app { display: flex; flex: 1; overflow: hidden; }
+
+.sidebar { width: 190px; background: #252526; border-right: 1px solid #111; display: flex; flex-direction: column; flex-shrink: 0; }
+.sb-title { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #666; padding: 10px 14px 6px; font-weight: 600; }
+.file-item { display: flex; align-items: center; justify-content: space-between; padding: 5px 14px; font-size: 12px; color: #bbb; cursor: pointer; user-select: none; }
+.file-item:hover { background: #2a2d2e; color: #fff; }
+.file-item.active { background: #37373d; color: #fff; }
+.file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-del { color: #555; font-size: 14px; padding: 0 4px; border-radius: 3px; display: none; flex-shrink: 0; }
+.file-item:hover .file-del { display: block; }
+.file-del:hover { color: #f48771; background: #3a2020; }
+
+.sb-btns { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; border-top: 1px solid #333; margin-top: auto; }
+.sb-btn { background: none; border: none; color: #666; font-size: 12px; padding: 5px 8px; cursor: pointer; text-align: left; width: 100%; font-family: 'Segoe UI', sans-serif; border-radius: 4px; }
+.sb-btn:hover { color: var(--accent); background: #2a2d2e; }
+
+.nav-sep { border-top: 1px solid #333; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 13px; color: #aaa; cursor: pointer; user-select: none; }
+.nav-item:hover { background: #2a2d2e; color: #fff; }
+.nav-item.active { color: var(--accent); }
+
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.tabbar { background: #2d2d2d; display: flex; align-items: center; height: 35px; border-bottom: 1px solid #111; flex-shrink: 0; overflow: hidden; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 0 14px; height: 100%; font-size: 12px; color: #888; cursor: pointer; border-right: 1px solid #111; flex-shrink: 0; user-select: none; max-width: 180px; }
+.tab.active { background: #1e1e1e; color: #fff; border-top: 2px solid var(--accent); }
+.tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-x { font-size: 16px; color: #555; line-height: 1; padding: 0 2px; border-radius: 3px; flex-shrink: 0; }
+.tab-x:hover { background: #444; color: #fff; }
+.btn-group { display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 8px; flex-shrink: 0; }
+.run-btn { background: var(--accent-dark); border: none; color: #fff; font-size: 12px; padding: 5px 16px; border-radius: 4px; cursor: pointer; font-family: 'Segoe UI', sans-serif; }
+.run-btn:hover { background: var(--accent-hover); }
+.run-btn:disabled { opacity: .5; cursor: not-allowed; }
+.save-as-btn { background: none; border: 1px solid #444; color: #888; font-size: 12px; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-family: 'Segoe UI', sans-serif; }
+.save-as-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+#editor-wrap { flex: 1; overflow: hidden; }
+.terminal { height: 160px; background: #1a1a1a; border-top: 1px solid #111; display: flex; flex-direction: column; flex-shrink: 0; }
+.term-hdr { display: flex; align-items: center; background: #2d2d2d; border-bottom: 1px solid #111; height: 28px; padding: 0 10px; }
+.term-hdr span { font-size: 11px; color: #ccc; border-bottom: 1px solid var(--accent); height: 100%; display: flex; align-items: center; padding: 0 6px; }
+.term-clear { margin-left: auto; background: none; border: none; color: #666; font-size: 11px; cursor: pointer; padding: 2px 8px; border-radius: 3px; font-family: 'Segoe UI', sans-serif; }
+.term-clear:hover { background: #333; color: #ccc; }
+.term-body { flex: 1; padding: 8px 14px; font-family: Consolas, monospace; font-size: var(--term-font-size); overflow-y: auto; line-height: 1.7; }
+.t-ok  { color: var(--accent); display: block; white-space: pre; }
+.t-err { color: #f48771; display: block; white-space: pre; }
+.t-cmd { color: #666;    display: block; white-space: pre; }
+
+.panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.panel.on { display: flex; }
+.p-body { flex: 1; overflow-y: auto; padding: 24px; }
+.p-h { font-size: 18px; font-weight: 500; color: #fff; margin-bottom: 4px; }
+.p-sub { font-size: 12px; color: #666; margin-bottom: 24px; }
+.card { background: #252526; border: 1px solid #333; border-radius: 8px; padding: 20px; margin-bottom: 14px; }
+.card h3 { font-size: 14px; color: var(--accent); margin-bottom: 10px; font-weight: 500; }
+.card p { font-size: 13px; color: #bbb; line-height: 1.7; margin-bottom: 10px; }
+.code-block { background: #1e1e1e; border: 1px solid #333; border-radius: 4px; padding: 10px 14px; font-family: Consolas, monospace; font-size: 12px; color: #d4d4d4; white-space: pre; overflow-x: auto; }
+.q-opt { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 6px; border: 1px solid #333; margin-bottom: 7px; cursor: pointer; font-size: 13px; color: #bbb; user-select: none; }
+.q-opt:hover { border-color: var(--accent); color: #fff; }
+.q-opt.ok { border-color: var(--accent); background: #0a2820; color: var(--accent); pointer-events: none; }
+.q-opt.no { border-color: #f48771; background: #2a100a; color: #f48771; pointer-events: none; }
+.q-fb { font-size: 12px; padding: 8px 12px; border-radius: 6px; margin-top: 8px; display: none; }
+.q-fb.on { display: block; }
+.q-fb.ok { background: #0a2820; color: var(--accent); }
+.q-fb.no { background: #2a100a; color: #f48771; }
+
+.statusbar { height: 22px; background: #007acc; display: flex; align-items: center; padding: 0 10px; gap: 14px; flex-shrink: 0; }
+.s-item { font-size: 11px; color: #fff; opacity: .9; }
+.s-path { font-size: 10px; color: #fff; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 400px; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+.error-line-highlight { background: rgba(244, 135, 113, 0.15) !important; border-left: 2px solid #f48771; }
+.error-glyph::before { content: "●"; color: #f48771; font-size: 10px; margin-left: 4px; }
+
+/* Custom autocomplete dropdown */
+#ac-box { position: fixed; background: #252526; border: 1px solid #454545; border-radius: 4px; z-index: 9999; display: none; min-width: 160px; max-height: 200px; overflow-y: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+#ac-box div { padding: 4px 12px; font-family: 'Cascadia Code', Consolas, monospace; font-size: 13px; color: #d4d4d4; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+#ac-box div:hover, #ac-box div.ac-sel { background: #094771; color: #ffffff; }
+#ac-box div .ac-icon { font-size: 10px; color: #569cd6; flex-shrink: 0; }
+#ac-box div .ac-fn { color: #dcdcaa; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="sb-title">Open Files</div>
+    <div id="file-list"></div>
+
+    <div class="sb-btns">
+      <button class="sb-btn" onclick="newFile()">+ New file</button>
+      <button class="sb-btn" onclick="openFileDialog()">↗ Open file</button>
+      <button class="sb-btn" onclick="openSettings()" style="margin-top:4px;border-top:1px solid #333;padding-top:9px">⚙ Settings</button>
+    </div>
+
+    <div class="nav-sep"></div>
+    <div class="nav-item active" id="nav-editor" onclick="showPanel('editor')">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+        <polyline points="4,4 2,7.5 4,11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <polyline points="11,4 13,7.5 11,11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <line x1="9" y1="2.5" x2="6" y2="12.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      Editor
+    </div>
+    <div class="nav-item" id="nav-task" onclick="showPanel('task')">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+        <rect x="1" y="1" width="13" height="13" rx="2" stroke="currentColor" stroke-width="1.2"/>
+        <polyline points="4,7.5 6.5,10 11,5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      Task
+    </div>
+    <div class="nav-item" id="nav-notes" onclick="showPanel('notes')">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+        <rect x="1" y="1" width="13" height="13" rx="2" stroke="currentColor" stroke-width="1.2"/>
+        <line x1="4" y1="5.5" x2="11" y2="5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="4" y1="8" x2="9" y2="8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="4" y1="10.5" x2="7" y2="10.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+      Notes
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="panel on" id="panel-editor">
+      <div class="tabbar">
+        <div id="tab-list" style="display:flex;height:100%;overflow:hidden;flex:1"></div>
+        <div class="btn-group">
+          <button class="save-as-btn" onclick="saveAs()">Save As</button>
+          <button class="run-btn" id="run-btn" onclick="runCode()">▶ Run</button>
+        </div>
+      </div>
+      <div id="editor-wrap" style="flex:1;overflow:hidden;min-height:60px"></div>
+      <div id="editor-resizer" style="height:5px;background:#1a1a1a;border-top:1px solid #333;border-bottom:1px solid #111;cursor:row-resize;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+        <div style="width:32px;height:2px;background:#444;border-radius:2px;pointer-events:none"></div>
+      </div>
+      <div class="terminal" id="terminal-panel" style="height:160px;flex-shrink:0;min-height:40px">
+        <div class="term-hdr">
+          <span>Output</span>
+          <button class="term-clear" onclick="clearTerm()">Clear</button>
+          <button class="term-clear" id="stop-btn" onclick="stopCode()" style="display:none;color:#f48771">■ Stop</button>
+        </div>
+        <div class="term-body" id="term">
+          <span class="t-cmd">Ready. Open or create a file, then click ▶ Run.</span>
+        </div>
+        <div id="input-row" style="display:none;align-items:center;border-top:1px solid #333;padding:4px 10px;gap:6px;background:#1a1a1a">
+          <span style="color:var(--accent);font-family:Consolas,monospace;font-size:12px;flex-shrink:0">›</span>
+          <input id="py-input" type="text" autocomplete="off" spellcheck="false"
+            style="flex:1;background:transparent;border:none;outline:none;color:#e0e0e0;font-family:Consolas,monospace;font-size:var(--term-font-size);padding:2px 0"
+            placeholder="Type here for input() and press Enter…"
+            onkeydown="handleInputKey(event)">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-task">
+      <!-- Quiz list screen -->
+      <div id="task-import-screen" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+        <!-- Top bar -->
+        <div style="display:flex;align-items:center;padding:14px 20px 10px;border-bottom:1px solid #333;flex-shrink:0">
+          <div>
+            <div style="font-size:15px;font-weight:500;color:#fff;margin-bottom:2px">Quizzes</div>
+            <div style="font-size:11px;color:#555">Your imported quizzes will be listed here</div>
+          </div>
+          <button onclick="importDocx()" style="margin-left:auto;background:var(--accent-dark);border:none;color:#fff;font-size:12px;padding:6px 16px;border-radius:5px;cursor:pointer;font-family:'Segoe UI',sans-serif">+ New Import</button>
+        </div>
+        <!-- Quiz list -->
+        <div id="quiz-store-list" style="flex:1;overflow-y:auto;padding:14px 20px"></div>
+      </div>
+      <!-- Split view while task mode is active -->
+      <div id="task-active-screen" style="display:none;flex:1;overflow:hidden;flex-direction:column">
+        <!-- Top bar: task counter + save button -->
+        <div style="background:#2d2d2d;border-bottom:1px solid #111;height:35px;display:flex;align-items:center;padding:0 12px;gap:10px;flex-shrink:0">
+          <span id="task-counter" style="font-size:12px;color:var(--accent);font-weight:600"></span>
+          <span id="task-title-bar" style="font-size:12px;color:#aaa;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+          <button onclick="exitTaskMode()" style="background:none;border:1px solid #555;color:#666;font-size:11px;padding:3px 10px;border-radius:4px;cursor:pointer;font-family:'Segoe UI',sans-serif" onmouseover="this.style.borderColor='#f48771';this.style.color='#f48771'" onmouseout="this.style.borderColor='#555';this.style.color='#666'">✕ Exit</button>
+          <button onclick="saveCurrentTask()" style="background:none;border:1px solid #444;color:#888;font-size:11px;padding:3px 10px;border-radius:4px;cursor:pointer;font-family:'Segoe UI',sans-serif" onmouseover="this.style.borderColor=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();this.style.color=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()" onmouseout="this.style.borderColor='#444';this.style.color='#888'">💾 Save</button>
+          <button onclick="runTaskCode()" id="task-run-btn" style="background:var(--accent-dark);border:none;color:#fff;font-size:11px;padding:3px 12px;border-radius:4px;cursor:pointer;font-family:'Segoe UI',sans-serif">▶ Run</button>
+        </div>
+        <!-- Split: editor on the left, task content on the right -->
+        <div style="display:flex;flex:1;overflow:hidden">
+          <!-- Left: editor + terminal -->
+          <div id="task-left-col" style="display:flex;flex-direction:column;flex:1;overflow:hidden;min-width:200px">
+            <div id="task-editor-wrap" style="flex:1;overflow:hidden;min-height:60px"></div>
+            <!-- Up/down resizer -->
+            <div id="task-v-resizer" style="height:5px;background:#1a1a1a;border-top:1px solid #333;border-bottom:1px solid #111;cursor:row-resize;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <div style="width:32px;height:2px;background:#444;border-radius:2px;pointer-events:none"></div>
+            </div>
+            <div id="task-terminal-panel" style="height:140px;background:#1a1a1a;display:flex;flex-direction:column;flex-shrink:0;min-height:40px">
+              <div style="display:flex;align-items:center;background:#2d2d2d;border-bottom:1px solid #111;height:26px;padding:0 10px">
+                <span style="font-size:11px;color:#ccc;border-bottom:1px solid var(--accent);height:100%;display:flex;align-items:center;padding:0 6px">Output</span>
+                <button onclick="clearTaskTerm()" style="margin-left:auto;background:none;border:none;color:#666;font-size:11px;cursor:pointer;padding:2px 8px;border-radius:3px;font-family:'Segoe UI',sans-serif">Clear</button>
+                <button id="task-stop-btn" onclick="stopCode()" style="display:none;background:none;border:none;color:#f48771;font-size:11px;cursor:pointer;padding:2px 8px;border-radius:3px;font-family:'Segoe UI',sans-serif">■ Stop</button>
+              </div>
+              <div class="term-body" id="task-term"></div>
+              <div id="task-input-row" style="display:none;align-items:center;border-top:1px solid #333;padding:4px 10px;gap:6px;background:#1a1a1a">
+                <span style="color:var(--accent);font-family:Consolas,monospace;font-size:12px;flex-shrink:0">›</span>
+                <input id="task-py-input" type="text" autocomplete="off" spellcheck="false"
+                  style="flex:1;background:transparent;border:none;outline:none;color:#e0e0e0;font-family:Consolas,monospace;font-size:var(--term-font-size);padding:2px 0"
+                  placeholder="Type here for input()…"
+                  onkeydown="handleTaskInputKey(event)">
+              </div>
+            </div>
+          </div>
+          <!-- Left/right resizer -->
+          <div id="task-h-resizer" style="width:5px;background:#1a1a1a;border-left:1px solid #333;border-right:1px solid #111;cursor:col-resize;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+            <div style="width:2px;height:32px;background:#444;border-radius:2px;pointer-events:none"></div>
+          </div>
+          <!-- Right: task content -->
+          <div id="task-right-col" style="width:380px;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden;background:#1e1e1e;min-width:150px">
+            <div id="task-content" style="flex:1;overflow-y:auto;padding:16px;font-size:var(--ui-font-size);color:#ccc;line-height:1.8"></div>
+            <!-- Bottom: previous / next -->
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid #333;background:#252526;flex-shrink:0">
+              <button onclick="prevTask()" id="prev-task-btn" style="background:none;border:1px solid #444;color:#888;font-size:12px;padding:5px 14px;border-radius:4px;cursor:pointer;font-family:'Segoe UI',sans-serif" onmouseover="this.style.borderColor=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();this.style.color=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()" onmouseout="this.style.borderColor='#444';this.style.color='#888'">← Previous</button>
+              <span id="task-nav-counter" style="font-size:11px;color:#555"></span>
+              <button onclick="nextTask()" id="next-task-btn" style="background:var(--accent-dark);border:none;color:#fff;font-size:12px;padding:5px 14px;border-radius:4px;cursor:pointer;font-family:'Segoe UI',sans-serif">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-notes">
+      <div class="p-body">
+        <div class="p-h">Lesson Notes</div>
+        <div class="p-sub">Topic summaries and code examples</div>
+        <div id="notes-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="settings-overlay" onclick="closeSettingsOutside(event)">
+  <div id="settings-box">
+    <div class="s-head">
+      <span>⚙ Settings</span>
+      <button class="s-close" onclick="closeSettings()">×</button>
+    </div>
+    <div class="s-body">
+      <div class="s-label">Theme Color</div>
+      <div class="color-row" id="color-swatches"></div>
+      <div class="s-label">Font Size</div>
+      <div class="font-row">
+        <button onclick="changeFontSize(-1)">−</button>
+        <span class="font-val" id="font-size-val">14</span>
+        <button onclick="changeFontSize(1)">+</button>
+        <span style="font-size:11px;color:#555;margin-left:4px">pt (editor + terminal)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sep-overlay">
+  <div id="sep-box">
+    <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:6px">How Should We Split the Quiz?</div>
+    <div style="font-size:12px;color:#777;margin-bottom:16px;line-height:1.6">
+      Enter the separator word (e.g. <span style="color:#4ec9b0">Task</span>, <span style="color:#4ec9b0">Question</span>, <span style="color:#4ec9b0">Section</span>).<br>
+      If left blank, it splits only by number changes.
+    </div>
+    <input id="sep-input" type="text" autocomplete="off" spellcheck="false"
+      placeholder="Leave blank = split by number only…"
+      style="width:100%;background:#1e1e1e;border:1px solid #444;border-radius:6px;padding:8px 12px;color:#e0e0e0;font-size:13px;font-family:'Segoe UI',sans-serif;outline:none;margin-bottom:6px"
+      onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='#444'"
+      onkeydown="if(event.key==='Enter')confirmSeparator()">
+    <div style="font-size:11px;color:#555;margin-bottom:18px" id="sep-preview"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="cancelSeparator()" style="background:none;border:1px solid #444;color:#888;font-size:12px;padding:6px 16px;border-radius:5px;cursor:pointer;font-family:'Segoe UI',sans-serif">Cancel</button>
+      <button onclick="confirmSeparator()" style="background:var(--accent);border:none;color:#fff;font-size:12px;padding:6px 18px;border-radius:5px;cursor:pointer;font-family:'Segoe UI',sans-serif">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<div id="ac-box"></div>
+
+<script>const ipc = require('electron').ipcRenderer</script>
+<script>
+// Load the Monaco loader from the correct path — for both dev and packaged builds
+const _monacoVsPath = require('path').join(__dirname, 'node_modules', 'monaco-editor', 'min', 'vs').replace(/\\/g, '/')
+</script>
+<script id="monaco-loader-script"></script>
+<script>
+// Load loader.js from the correct path and start once it's ready
+(function() {
+  const loaderSrc = _monacoVsPath + '/loader.js'
+  const s = document.getElementById('monaco-loader-script')
+  s.src = loaderSrc
+  s.onload = function() {
+    window.__monacoReady = true
+    if (window.__startMonaco) window.__startMonaco()
+  }
+})()
+</script>
+<script>
+// tabs: [{ fullPath, name, dirty }]
+let editor, curPath = null, tabs = [], loadingFile = false
+
+function __startMonaco() {
+  require.config({ paths: { vs: _monacoVsPath } })
+require(['vs/editor/editor.main'], () => {
+  editor = monaco.editor.create(document.getElementById('editor-wrap'), {
+    value: '# Welcome to Lymo Code!\n# Start with "New file" or "Open file".\n',
+    language: 'python',
+    theme: 'vs-dark',
+    fontSize: currentFontSize || 14,
+    fontFamily: "'Cascadia Code', 'Consolas', monospace",
+    minimap: { enabled: false },
+    automaticLayout: true,
+    scrollBeyondLastLine: false,
+    wordWrap: 'on',
+    tabSize: 4,
+    insertSpaces: true,
+    wordBasedSuggestions: 'off',
+    suggest: { showWords: false },
+    quickSuggestions: false,
+    parameterHints: { enabled: false },
+    suggestOnTriggerCharacters: false
+  })
+
+  editor.onDidChangeModelContent(() => clearErrorHighlights())
+  editor.onDidChangeCursorPosition(e => {
+    const sCur = document.getElementById('s-cur'); if (sCur) sCur.textContent = `Line ${e.position.lineNumber}, Column ${e.position.column}`
+  })
+
+  editor.onDidChangeModelContent(() => {
+    if (loadingFile) return
+    const tab = tabs.find(t => t.fullPath === curPath)
+    if (tab && !tab.dirty) { tab.dirty = true; renderTabs(); renderFileList() }
+  })
+
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveFile)
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runCode)
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyS, saveAs)
+
+  // Python autocomplete
+  monaco.languages.registerCompletionItemProvider('python', {
+    provideCompletionItems: function(model, position) {
+      var word = model.getWordUntilPosition(position)
+      var range = {
+        startLineNumber: position.lineNumber,
+        endLineNumber: position.lineNumber,
+        startColumn: word.startColumn,
+        endColumn: word.endColumn
+      }
+      var items = [
+        'False','None','True','and','as','assert','async','await','break',
+        'class','continue','def','del','elif','else','except','finally',
+        'for','from','global','if','import','in','is','lambda','nonlocal',
+        'not','or','pass','raise','return','try','while','with','yield',
+        'print','input','len','range','type','int','float','str','bool',
+        'list','dict','tuple','set','abs','all','any','bin','chr','dir',
+        'divmod','enumerate','filter','format','getattr','hasattr','hash',
+        'hex','id','isinstance','iter','map','max','min','next','open',
+        'ord','pow','repr','reversed','round','sorted','sum','super','vars','zip'
+      ]
+      return {
+        suggestions: items.map(function(item) {
+          return {
+            label: item,
+            insertText: item,
+            kind: monaco.languages.CompletionItemKind.Text,
+            range: range
+          }
+        })
+      }
+    }
+  })
+
+  buildNotes()
+  initTaskPanel()
+
+  // Apply the saved font size to the editor (also set here since loadSettings is async)
+  if (currentFontSize !== 14) editor.updateOptions({ fontSize: currentFontSize })
+
+  // Main editor AC wiring
+  wireAC(editor, 'editor-wrap')
+})
+} // end __startMonaco
+
+// ── Global Autocomplete (used by both the main and task editors) ─
+const AC_ITEMS = [
+  ['kw','False'],['kw','None'],['kw','True'],['kw','and'],['kw','as'],['kw','assert'],
+  ['kw','async'],['kw','await'],['kw','break'],['kw','class'],['kw','continue'],
+  ['kw','def'],['kw','del'],['kw','elif'],['kw','else'],['kw','except'],
+  ['kw','finally'],['kw','for'],['kw','from'],['kw','global'],['kw','if'],
+  ['kw','import'],['kw','in'],['kw','is'],['kw','lambda'],['kw','nonlocal'],
+  ['kw','not'],['kw','or'],['kw','pass'],['kw','raise'],['kw','return'],
+  ['kw','try'],['kw','while'],['kw','with'],['kw','yield'],
+  ['fn','print'],['fn','input'],['fn','len'],['fn','range'],['fn','type'],
+  ['fn','int'],['fn','float'],['fn','str'],['fn','bool'],['fn','list'],
+  ['fn','dict'],['fn','tuple'],['fn','set'],['fn','abs'],['fn','all'],
+  ['fn','any'],['fn','bin'],['fn','chr'],['fn','dir'],['fn','divmod'],
+  ['fn','enumerate'],['fn','filter'],['fn','format'],['fn','getattr'],
+  ['fn','hasattr'],['fn','hash'],['fn','hex'],['fn','id'],['fn','isinstance'],
+  ['fn','iter'],['fn','map'],['fn','max'],['fn','min'],['fn','next'],
+  ['fn','open'],['fn','ord'],['fn','pow'],['fn','repr'],['fn','reversed'],
+  ['fn','round'],['fn','sorted'],['fn','sum'],['fn','super'],['fn','vars'],['fn','zip']
+]
+let acSel = -1, acMatches = [], acActive = false
+
+function acHide() {
+  const acBox = document.getElementById('ac-box')
+  acBox.style.display = 'none'
+  acActive = false
+  acSel = -1
+}
+
+function acSelectRow(i) {
+  const acBox = document.getElementById('ac-box')
+  const rows = acBox.querySelectorAll('div')
+  rows.forEach(r => r.classList.remove('ac-sel'))
+  if (rows[i]) rows[i].classList.add('ac-sel')
+  acSel = i
+}
+
+function acApplyTo(targetEditor, name) {
+  const pos = targetEditor.getPosition()
+  const model = targetEditor.getModel()
+  const word = model.getWordUntilPosition(pos)
+  targetEditor.executeEdits('ac', [{
+    range: new monaco.Range(pos.lineNumber, word.startColumn, pos.lineNumber, word.endColumn),
+    text: name
+  }])
+  targetEditor.setPosition({ lineNumber: pos.lineNumber, column: word.startColumn + name.length })
+  targetEditor.focus()
+  acHide()
+}
+
+function acShow(word, cursorCoords, applyFn) {
+  const acBox = document.getElementById('ac-box')
+  if (!word || word.length < 1) { acHide(); return }
+  acMatches = AC_ITEMS.filter(([,n]) => n.toLowerCase().startsWith(word.toLowerCase()) && n !== word)
+  if (!acMatches.length) { acHide(); return }
+  acSel = 0
+  acBox.innerHTML = ''
+  acMatches.forEach(([type, name], i) => {
+    const d = document.createElement('div')
+    d.className = i === 0 ? 'ac-sel' : ''
+    d.innerHTML = `<span class="ac-icon">${type === 'kw' ? 'K' : 'ƒ'}</span><span class="${type === 'fn' ? 'ac-fn' : ''}">${name}</span>`
+    d.onmousedown = (e) => { e.preventDefault(); applyFn(name) }
+    acBox.appendChild(d)
+  })
+  acBox.style.display = 'block'
+  acBox.style.left = cursorCoords.left + 'px'
+  acBox.style.top = (cursorCoords.top + 20) + 'px'
+  acActive = true
+}
+
+function wireAC(targetEditor, wrapId) {
+  const applyFn = (name) => acApplyTo(targetEditor, name)
+
+  targetEditor.onKeyDown(e => {
+    if (!acActive) return
+    if (e.keyCode === 18) { e.preventDefault(); e.stopPropagation(); acSelectRow(Math.min(acSel + 1, acMatches.length - 1)) }
+    else if (e.keyCode === 16) { e.preventDefault(); e.stopPropagation(); acSelectRow(Math.max(acSel - 1, 0)) }
+    else if (e.keyCode === 3 || e.keyCode === 2) { e.preventDefault(); e.stopPropagation(); if (acMatches[acSel]) applyFn(acMatches[acSel][1]) }
+    else if (e.keyCode === 9) { acHide() }
+  })
+
+  targetEditor.onDidChangeCursorPosition(() => {
+    const pos = targetEditor.getPosition()
+    const model = targetEditor.getModel()
+    const word = model.getWordUntilPosition(pos)
+    if (!word.word) { acHide(); return }
+    try {
+      const coords = targetEditor.getScrolledVisiblePosition(pos)
+      const editorEl = document.getElementById(wrapId)
+      const rect = editorEl.getBoundingClientRect()
+      acShow(word.word, { left: rect.left + coords.left, top: rect.top + coords.top }, applyFn)
+    } catch(e) { acHide() }
+  })
+
+  targetEditor.onDidBlurEditorWidget(() => { setTimeout(acHide, 150) })
+}
+
+// Run immediately if the loader is already loaded, otherwise onload triggers it
+if (window.__monacoReady) __startMonaco()
+else window.__startMonaco = __startMonaco
+
+// ── File Operations ──────────────────────────────────────────
+
+async function newFile() {
+  const fullPath = await ipc.invoke('new-file')
+  if (!fullPath) return
+  await openFile(fullPath)
+}
+
+async function openFileDialog() {
+  const fullPath = await ipc.invoke('open-file')
+  if (!fullPath) return
+  await openFile(fullPath)
+}
+
+async function openFile(fullPath) {
+  // Keep the current tab's content in memory
+  if (curPath && editor) {
+    const current = tabs.find(t => t.fullPath === curPath)
+    if (current) current.content = editor.getValue()
+  }
+
+  const name = fullPath.split(/[\\/]/).pop()
+  let tab = tabs.find(t => t.fullPath === fullPath)
+
+  if (!tab) {
+    // Opening for the first time — read from disk
+    const content = await ipc.invoke('read-file', fullPath)
+    tab = { fullPath, name, dirty: false, content }
+    tabs.push(tab)
+  }
+
+  curPath = fullPath
+  loadingFile = true
+  editor.setValue(tab.content)
+  loadingFile = false
+  editor.setPosition({ lineNumber: 1, column: 1 })
+  editor.focus()
+  const sPath1 = document.getElementById('s-path'); if (sPath1) sPath1.textContent = fullPath
+  renderTabs()
+  renderFileList()
+}
+
+async function saveFile() {
+  if (!curPath || !editor) return
+  await ipc.invoke('write-file', { fullPath: curPath, content: editor.getValue() })
+  const tab = tabs.find(t => t.fullPath === curPath)
+  if (tab) { tab.dirty = false; renderTabs(); renderFileList() }
+  log('✓ Saved: ' + curPath, 't-ok')
+}
+
+async function saveAs() {
+  if (!editor) return
+  const name = curPath ? curPath.split(/[\\/]/).pop() : 'new_file.py'
+  const newPath = await ipc.invoke('save-as', { name, content: editor.getValue() })
+  if (!newPath) return
+  const newName = newPath.split(/[\\/]/).pop()
+  curPath = newPath
+  if (!tabs.find(t => t.fullPath === newPath)) tabs.push({ fullPath: newPath, name: newName })
+  const sPath2 = document.getElementById('s-path'); if (sPath2) sPath2.textContent = newPath
+  renderTabs()
+  renderFileList()
+  log('✓ Saved as: ' + newPath, 't-ok')
+}
+
+function renderFileList() {
+  const list = document.getElementById('file-list')
+  list.innerHTML = ''
+  tabs.forEach(({ fullPath, name, dirty }) => {
+    const d = document.createElement('div')
+    d.className = 'file-item' + (fullPath === curPath ? ' active' : '')
+    d.title = fullPath
+    const dot = dirty ? `<span style="color:var(--accent);margin-right:4px;font-size:10px">●</span>` : ''
+    d.innerHTML = `${dot}<span class="file-name">${name}</span><span class="file-del" onclick="closeTab(event,'${fullPath.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">×</span>`
+    d.onclick = () => openFile(fullPath)
+    list.appendChild(d)
+  })
+}
+
+function renderTabs() {
+  const tl = document.getElementById('tab-list')
+  tl.innerHTML = ''
+  tabs.forEach(({ fullPath, name, dirty }) => {
+    const d = document.createElement('div')
+    d.className = 'tab' + (fullPath === curPath ? ' active' : '')
+    d.title = fullPath
+    const dot = dirty ? `<span style="color:var(--accent);font-size:10px;margin-right:2px">●</span>` : ''
+    d.innerHTML = `${dot}<span>${name}</span><span class="tab-x">×</span>`
+    d.querySelector('span:nth-child(' + (dirty ? 2 : 1) + ')').onclick = () => openFile(fullPath)
+    d.querySelector('.tab-x').onclick = (e) => { e.stopPropagation(); closeTab(e, fullPath) }
+    tl.appendChild(d)
+  })
+}
+
+async function closeTab(e, fullPath) {
+  e.stopPropagation()
+  const tab = tabs.find(t => t.fullPath === fullPath)
+  if (tab && tab.dirty) {
+    // If not the active tab, just read the file without temporarily switching the editor
+    const response = await ipc.invoke('ask-save', tab.name)
+    if (response === 2) return // Cancel — do nothing
+    if (response === 0) {
+      // Save
+      const content = curPath === fullPath ? editor.getValue() : tab.content
+      await ipc.invoke('write-file', { fullPath, content })
+    }
+    // response === 1 → Don't save, close directly
+  }
+  tabs = tabs.filter(t => t.fullPath !== fullPath)
+  if (curPath === fullPath) {
+    if (tabs.length) {
+      await openFile(tabs[tabs.length - 1].fullPath)
+    } else {
+      curPath = null
+      editor.setValue('')
+      const sPath3 = document.getElementById('s-path'); if (sPath3) sPath3.textContent = '— no file selected'
+    }
+  }
+  renderTabs()
+  renderFileList()
+}
+
+// ── Python Execution ────────────────────────────────────────
+
+async function runCode() {
+  if (!editor || !curPath) {
+    log('⚠ Open or create a file first.', 't-err')
+    return
+  }
+  // Save automatically before running
+  await ipc.invoke('write-file', { fullPath: curPath, content: editor.getValue() })
+  const tab = tabs.find(t => t.fullPath === curPath)
+  if (tab) { tab.dirty = false; renderTabs(); renderFileList() }
+  const btn = document.getElementById('run-btn')
+  const stopBtn = document.getElementById('stop-btn')
+  const inputRow = document.getElementById('input-row')
+  btn.disabled = true
+  btn.textContent = '⏳ Running...'
+  stopBtn.style.display = 'inline-block'
+  clearTerm()
+  log('$ python ' + curPath.split(/[\\/]/).pop(), 't-cmd')
+
+  // stdout / stderr stream listeners
+  let stderrBuf = ''
+  const onStdout = (_, data) => appendOutput(data, 't-ok')
+  const onStderr = (_, data) => { stderrBuf += data; appendOutput(data, 't-err') }
+  const onClose  = (_, code) => {
+    ipc.removeListener('py-stdout', onStdout)
+    ipc.removeListener('py-stderr', onStderr)
+    ipc.removeListener('py-close',  onClose)
+    inputRow.style.display = 'none'
+    btn.disabled = false
+    btn.textContent = '▶ Run'
+    stopBtn.style.display = 'none'
+    log('— process finished (exit code: ' + code + ')', 't-cmd')
+    if (code !== 0 && stderrBuf) highlightErrorLines(stderrBuf)
+  }
+
+  ipc.on('py-stdout', onStdout)
+  ipc.on('py-stderr', onStderr)
+  ipc.on('py-close',  onClose)
+
+  // show the input row
+  inputRow.style.display = 'flex'
+  document.getElementById('py-input').value = ''
+  document.getElementById('py-input').focus()
+
+  await ipc.invoke('run-python', { fullPath: curPath })
+}
+
+// ── Error Line Highlighting ────────────────────────────────────
+let errorDecorations = []
+let taskErrorDecorations = []
+
+function highlightErrorLines(stderr, isTask) {
+  const ed = isTask ? taskEditor : editor
+  if (!ed) return
+  if (isTask) clearTaskErrorHighlights()
+  else clearErrorHighlights()
+  const lines = []
+  const re = /line (\d+)/gi
+  let m
+  while ((m = re.exec(stderr)) !== null) {
+    const n = parseInt(m[1])
+    if (n > 0) lines.push(n)
+  }
+  if (!lines.length) return
+  const unique = [...new Set(lines)]
+  const decorations = unique.map(ln => ({
+    range: new monaco.Range(ln, 1, ln, 1),
+    options: {
+      isWholeLine: true,
+      className: 'error-line-highlight',
+      glyphMarginClassName: 'error-glyph'
+    }
+  }))
+  if (isTask) {
+    taskErrorDecorations = ed.deltaDecorations([], decorations)
+    ed.revealLineInCenter(unique[0])
+  } else {
+    errorDecorations = ed.deltaDecorations([], decorations)
+    ed.revealLineInCenter(unique[0])
+  }
+}
+
+function clearErrorHighlights() {
+  if (!editor || !errorDecorations.length) return
+  errorDecorations = editor.deltaDecorations(errorDecorations, [])
+  errorDecorations = []
+}
+
+function clearTaskErrorHighlights() {
+  if (!taskEditor || !taskErrorDecorations.length) return
+  taskErrorDecorations = taskEditor.deltaDecorations(taskErrorDecorations, [])
+  taskErrorDecorations = []
+}
+
+async function stopCode() {
+  await ipc.invoke('py-kill')
+}
+
+function handleInputKey(e) {
+  if (e.key !== 'Enter') return
+  const inp = document.getElementById('py-input')
+  const val = inp.value
+  inp.value = ''
+  // Append the entered value to the pending prompt span and close it
+  const t = document.getElementById('term')
+  const pending = t.querySelector('span.pending')
+  if (pending) {
+    pending.textContent += val
+    pending.classList.remove('pending')
+  } else {
+    log(val, 't-cmd')
+  }
+  ipc.invoke('py-stdin', val)
+}
+
+// Write a raw output block to the terminal line by line
+function appendOutput(raw, cls) {
+  const text = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  const parts = text.split('\n')
+  const t = document.getElementById('term')
+
+  // First part: append to the existing "pending" span (e.g. an input() prompt)
+  const pending = t.querySelector('span.pending')
+  if (pending) {
+    pending.textContent += parts[0]
+    if (parts.length > 1) pending.classList.remove('pending')
+  } else {
+    if (parts[0] !== '') logRaw(parts[0], cls, parts.length > 1 ? false : true)
+  }
+
+  // Full lines in the middle
+  for (let i = 1; i < parts.length - 1; i++) {
+    logRaw(parts[i], cls, false)
+  }
+
+  // Last part: if it doesn't end with \n, add it as "pending"
+  if (parts.length > 1) {
+    const last = parts[parts.length - 1]
+    if (last !== '') logRaw(last, cls, true)   // pending
+  }
+
+  t.scrollTop = t.scrollHeight
+}
+
+function logRaw(txt, cls, pending) {
+  const t = document.getElementById('term')
+  const s = document.createElement('span')
+  s.className = cls + (pending ? ' pending' : '')
+  s.textContent = txt === '' ? ' ' : txt
+  t.appendChild(s)
+}
+
+function log(txt, cls) {
+  const t = document.getElementById('term')
+  // Close the current pending span, if any
+  const pending = t.querySelector('span.pending')
+  if (pending) pending.classList.remove('pending')
+  logRaw(txt, cls, false)
+  t.scrollTop = t.scrollHeight
+}
+
+function clearTerm() {
+  document.getElementById('term').innerHTML = ''
+}
+
+// ── Panel Switching ─────────────────────────────────────────────
+
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'))
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'))
+  document.getElementById('panel-' + name).classList.add('on')
+  document.getElementById('nav-' + name).classList.add('active')
+}
+
+// ── Task System ──────────────────────────────────────────────
+
+let tasks = []
+let taskIndex = 0
+let taskFolder = null
+let taskEditor = null
+let taskCurPath = null
+let activeQuizId = null
+
+async function initTaskPanel() {
+  await renderQuizList()
+}
+
+async function renderQuizList() {
+  const quizzes = await ipc.invoke('quiz-list')
+  const list = document.getElementById('quiz-store-list')
+  list.innerHTML = ''
+
+  if (!quizzes.length) {
+    list.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;gap:12px;color:#555">
+      <svg width="40" height="40" viewBox="0 0 48 48" fill="none"><rect x="6" y="4" width="36" height="40" rx="4" stroke="#444" stroke-width="2"/><line x1="14" y1="16" x2="34" y2="16" stroke="#444" stroke-width="2" stroke-linecap="round"/><line x1="14" y1="23" x2="34" y2="23" stroke="#444" stroke-width="2" stroke-linecap="round"/><line x1="14" y1="30" x2="24" y2="30" stroke="#444" stroke-width="2" stroke-linecap="round"/></svg>
+      <span style="font-size:13px">No quizzes imported yet</span>
+    </div>`
+    return
+  }
+
+  quizzes.forEach(quiz => {
+    const done  = quiz.taskIndex || 0
+    const total = quiz.tasks ? quiz.tasks.length : 0
+    const pct   = total ? Math.round((done / total) * 100) : 0
+    const card  = document.createElement('div')
+    card.style.cssText = 'background:#252526;border:1px solid #333;border-radius:8px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px'
+    card.innerHTML = `
+      <div style="flex:1;overflow:hidden">
+        <div style="font-size:13px;color:#ddd;font-weight:500;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${quiz.name}</div>
+        <div style="font-size:11px;color:#555;margin-bottom:8px">${total} task • ${new Date(quiz.createdAt).toLocaleDateString('en-US')}</div>
+        <div style="background:#333;border-radius:3px;height:4px;overflow:hidden">
+          <div style="background:var(--accent);width:${pct}%;height:100%;border-radius:3px"></div>
+        </div>
+        <div style="font-size:10px;color:#555;margin-top:4px">Task ${done} / ${total} completed</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+        <button onclick="openQuiz('${quiz.id}')" style="background:var(--accent-dark);border:none;color:#fff;font-size:11px;padding:5px 14px;border-radius:4px;cursor:pointer;font-family:'Segoe UI',sans-serif">${done > 0 ? '▶ Continue' : '▶ Start'}</button>
+        <button onclick="deleteQuiz('${quiz.id}')" style="background:none;border:1px solid #444;color:#666;font-size:11px;padding:4px 14px;border-radius:4px;cursor:pointer;font-family:'Segoe UI',sans-serif" onmouseover="this.style.borderColor='#f48771';this.style.color='#f48771'" onmouseout="this.style.borderColor='#444';this.style.color='#666'">Delete</button>
+      </div>`
+    list.appendChild(card)
+  })
+}
+
+async function openQuiz(id) {
+  const quizzes = await ipc.invoke('quiz-list')
+  const quiz = quizzes.find(q => q.id === id)
+  if (!quiz) return
+  activeQuizId = id
+  tasks = quiz.tasks
+  taskIndex = quiz.taskIndex || 0
+  taskFolder = quiz.folder
+  activateTaskMode()
+}
+
+async function deleteQuiz(id) {
+  if (!confirm('Are you sure you want to delete this quiz?')) return
+  await ipc.invoke('quiz-delete', id)
+  renderQuizList()
+}
+
+function exitTaskMode() {
+  if (activeQuizId) {
+    if (taskEditor) { const t = tasks[taskIndex]; if (t) t.code = taskEditor.getValue() }
+    ipc.invoke('quiz-update', { id: activeQuizId, taskIndex, tasks })
+  }
+  activeQuizId = null
+  tasks = []
+  taskIndex = 0
+  taskFolder = null
+  taskCurPath = null
+  document.getElementById('task-import-screen').style.display = 'flex'
+  document.getElementById('task-active-screen').style.display = 'none'
+  renderQuizList()
+}
+
+// ── Separator Modal ────────────────────────────────────────────
+let _sepResolve = null
+let _pendingDocxHtml = null
+let _pendingFolder = null
+
+function cancelSeparator() {
+  document.getElementById('sep-overlay').classList.remove('open')
+  if (_sepResolve) { _sepResolve(null); _sepResolve = null }
+}
+
+function confirmSeparator() {
+  const val = document.getElementById('sep-input').value.trim()
+  document.getElementById('sep-overlay').classList.remove('open')
+  if (_sepResolve) { _sepResolve(val); _sepResolve = null }
+}
+
+function askSeparator() {
+  return new Promise(resolve => {
+    _sepResolve = resolve
+    const input = document.getElementById('sep-input')
+    input.value = ''
+    document.getElementById('sep-preview').textContent = ''
+    document.getElementById('sep-overlay').classList.add('open')
+    setTimeout(() => input.focus(), 50)
+
+    // Live preview
+    input.oninput = () => {
+      const v = input.value.trim()
+      document.getElementById('sep-preview').textContent = v
+        ? `Splits on headings like "${v}1", "${v}2", "${v} 3" …`
+        : 'Splits only on number changes: "1.", "2)", "3 -" etc.'
+    }
+    input.oninput()
+  })
+}
+
+async function importDocx() {
+  const html = await ipc.invoke('import-docx')
+  if (!html) return
+
+  const folder = await ipc.invoke('select-task-folder')
+  if (!folder) return
+  taskFolder = folder
+
+  // Ask for the separator
+  const sep = await askSeparator()
+  if (sep === null) return  // Cancel
+
+  // Parse and split the HTML
+  const parser = new DOMParser()
+  const doc = parser.parseFromString(html, 'text/html')
+  const allNodes = Array.from(doc.body.childNodes)
+
+  tasks = []
+  let current = null
+
+  // if sep is blank, only lines starting with a number+punctuation
+  const taskRegex = sep
+    ? new RegExp('^' + sep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\d+', 'i')
+    : /^(\d+[\.\)\-\s])/
+
+  allNodes.forEach(node => {
+    const text = node.textContent.trim()
+    if (taskRegex.test(text)) {
+      if (current) tasks.push(current)
+      current = { title: text, html: '' }
+    } else if (current) {
+      current.html += node.outerHTML || ''
+    }
+  })
+  if (current) tasks.push(current)
+
+  if (!tasks.length) {
+    alert(`No sections found in the file.\n\nSeparator: "${sep || '(number only)'}"\n\nMake sure your headings start with this format.`)
+    return
+  }
+
+  for (let i = 0; i < tasks.length; i++) {
+    const name = `task${i + 1}.py`
+    const filePath = await ipc.invoke('write-task-file', {
+      folder: taskFolder, name, content: `# ${tasks[i].title}\n\n`
+    })
+    tasks[i].pyPath = filePath || null
+    tasks[i].code   = `# ${tasks[i].title}\n\n`
+  }
+
+  const quiz = {
+    id: Date.now().toString(),
+    name: `Quiz — ${new Date().toLocaleDateString('en-US', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' })}`,
+    folder: taskFolder,
+    taskIndex: 0,
+    tasks,
+    createdAt: Date.now()
+  }
+  await ipc.invoke('quiz-save', quiz)
+  activeQuizId = quiz.id
+  taskIndex = 0
+  showPanel('task')
+  activateTaskMode()
+}
+
+function activateTaskMode() {
+  document.getElementById('task-import-screen').style.display = 'none'
+  const activeScreen = document.getElementById('task-active-screen')
+  activeScreen.style.display = 'flex'
+
+  // Create the task editor (only once)
+  if (!taskEditor) {
+    taskEditor = monaco.editor.create(document.getElementById('task-editor-wrap'), {
+      language: 'python',
+      theme: 'vs-dark',
+      fontSize: currentFontSize || 14,
+      fontFamily: "'Cascadia Code', 'Consolas', monospace",
+      minimap: { enabled: false },
+      automaticLayout: true,
+      scrollBeyondLastLine: false,
+      tabSize: 4,
+      insertSpaces: true,
+      wordBasedSuggestions: 'off',
+      quickSuggestions: false,
+      parameterHints: { enabled: false },
+      suggestOnTriggerCharacters: false
+    })
+    taskEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveCurrentTask)
+    taskEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runTaskCode)
+    taskEditor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.Digit3, () => toggleComment(taskEditor, true))
+    taskEditor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.Digit4, () => toggleComment(taskEditor, false))
+    taskEditor.onDidChangeModelContent(() => {
+      if (taskErrorDecorations.length) clearTaskErrorHighlights()
+    })
+
+    // Task editor autocomplete
+    wireAC(taskEditor, 'task-editor-wrap')
+  }
+
+  renderTask()
+}
+
+function renderTask() {
+  const task = tasks[taskIndex]
+  if (!task) return
+
+  // Task content (right panel)
+  document.getElementById('task-content').innerHTML =
+    `<div style="font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">${task.title}</div>` +
+    `<div style="color:#ccc;line-height:1.9">${task.html}</div>`
+
+  // Resize images
+  document.querySelectorAll('#task-content img').forEach(img => {
+    img.style.maxWidth = '100%'
+    img.style.borderRadius = '4px'
+    img.style.margin = '8px 0'
+  })
+
+  // Load the code into the editor
+  loadingFile = true
+  taskEditor.setValue(task.code || '')
+  loadingFile = false
+  taskCurPath = task.pyPath
+
+  // Counters
+  document.getElementById('task-counter').textContent = `Task ${taskIndex + 1} / ${tasks.length}`
+  document.getElementById('task-title-bar').textContent = task.title
+  document.getElementById('task-nav-counter').textContent = `${taskIndex + 1} / ${tasks.length}`
+  document.getElementById('prev-task-btn').disabled = taskIndex === 0
+  document.getElementById('prev-task-btn').style.opacity = taskIndex === 0 ? '0.4' : '1'
+  document.getElementById('next-task-btn').textContent = taskIndex === tasks.length - 1 ? '✓ Done' : 'Next →'
+
+  clearTaskTerm()
+  taskEditor.focus()
+}
+
+function saveCurrentTask() {
+  if (!taskEditor || taskIndex >= tasks.length) return
+  const task = tasks[taskIndex]
+  const code = taskEditor.getValue()
+  task.code = code
+  if (task.pyPath) {
+    ipc.invoke('write-file', { fullPath: task.pyPath, content: code })
+    taskLog('✓ Saved', 't-ok')
+  }
+  if (activeQuizId) ipc.invoke('quiz-update', { id: activeQuizId, taskIndex, tasks })
+}
+
+function prevTask() {
+  if (taskIndex <= 0) return
+  tasks[taskIndex].code = taskEditor.getValue()
+  taskIndex--
+  if (activeQuizId) ipc.invoke('quiz-update', { id: activeQuizId, taskIndex, tasks })
+  renderTask()
+}
+
+function nextTask() {
+  const task = tasks[taskIndex]
+  task.code = taskEditor.getValue()
+  if (task.pyPath) ipc.invoke('write-file', { fullPath: task.pyPath, content: task.code })
+  if (taskIndex >= tasks.length - 1) {
+    if (activeQuizId) ipc.invoke('quiz-update', { id: activeQuizId, taskIndex: tasks.length, tasks })
+    alert(`🎉 All ${tasks.length} tasks completed! Files saved.`)
+    return
+  }
+  taskIndex++
+  if (activeQuizId) ipc.invoke('quiz-update', { id: activeQuizId, taskIndex, tasks })
+  renderTask()
+}
+
+async function runTaskCode() {
+  if (!taskEditor) return
+  const task = tasks[taskIndex]
+  if (!task || !task.pyPath) {
+    taskLog('⚠ File path not found. Save first.', 't-err')
+    return
+  }
+
+  const btn = document.getElementById('task-run-btn')
+  const stopBtn = document.getElementById('task-stop-btn')
+  const inputRow = document.getElementById('task-input-row')
+
+  // Save first — write directly to task.pyPath
+  const code = taskEditor.getValue()
+  task.code = code
+  await ipc.invoke('write-file', { fullPath: task.pyPath, content: code })
+
+  btn.disabled = true
+  btn.textContent = '⏳'
+  stopBtn.style.display = 'inline-block'
+  clearTaskTerm()
+  taskLog('$ ' + task.pyPath.split(/[\\/]/).pop(), 't-cmd')
+
+  let taskStderrBuf = ''
+  const onStdout = (_, data) => appendTaskOutput(data, 't-ok')
+  const onStderr = (_, data) => { taskStderrBuf += data; appendTaskOutput(data, 't-err') }
+  const onClose  = (_, exitCode) => {
+    ipc.removeListener('py-stdout', onStdout)
+    ipc.removeListener('py-stderr', onStderr)
+    ipc.removeListener('py-close',  onClose)
+    inputRow.style.display = 'none'
+    btn.disabled = false
+    btn.textContent = '▶ Run'
+    stopBtn.style.display = 'none'
+    taskLog(`— finished (${exitCode})`, 't-cmd')
+    if (taskStderrBuf) highlightErrorLines(taskStderrBuf, true)
+  }
+
+  ipc.on('py-stdout', onStdout)
+  ipc.on('py-stderr', onStderr)
+  ipc.on('py-close',  onClose)
+
+  inputRow.style.display = 'flex'
+  document.getElementById('task-py-input').value = ''
+  document.getElementById('task-py-input').focus()
+
+  await ipc.invoke('run-python', { fullPath: task.pyPath })
+}
+
+function handleTaskInputKey(e) {
+  if (e.key !== 'Enter') return
+  const inp = document.getElementById('task-py-input')
+  const val = inp.value
+  inp.value = ''
+  const t = document.getElementById('task-term')
+  const pending = t.querySelector('span.pending')
+  if (pending) {
+    pending.textContent += val
+    pending.classList.remove('pending')
+  } else {
+    taskLog(val, 't-cmd')
+  }
+  ipc.invoke('py-stdin', val)
+}
+
+function appendTaskOutput(raw, cls) {
+  const text = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  const parts = text.split('\n')
+  const t = document.getElementById('task-term')
+
+  const pending = t.querySelector('span.pending')
+  if (pending) {
+    pending.textContent += parts[0]
+    if (parts.length > 1) pending.classList.remove('pending')
+  } else {
+    if (parts[0] !== '') taskLogRaw(parts[0], cls, parts.length > 1 ? false : true)
+  }
+
+  for (let i = 1; i < parts.length - 1; i++) {
+    taskLogRaw(parts[i], cls, false)
+  }
+
+  if (parts.length > 1) {
+    const last = parts[parts.length - 1]
+    if (last !== '') taskLogRaw(last, cls, true)
+  }
+
+  t.scrollTop = t.scrollHeight
+}
+
+function taskLogRaw(txt, cls, pending) {
+  const t = document.getElementById('task-term')
+  const s = document.createElement('span')
+  s.className = cls + (pending ? ' pending' : '')
+  s.textContent = txt === '' ? ' ' : txt
+  t.appendChild(s)
+}
+
+function taskLog(txt, cls) {
+  const t = document.getElementById('task-term')
+  const pending = t.querySelector('span.pending')
+  if (pending) pending.classList.remove('pending')
+  taskLogRaw(txt, cls, false)
+  t.scrollTop = t.scrollHeight
+}
+
+function clearTaskTerm() {
+  const t = document.getElementById('task-term')
+  if (t) t.innerHTML = ''
+}
+
+// ── Lesson Notes ──────────────────────────────────────────────
+
+function buildNotes() {
+  const notlar = [
+    { h: "Variables and data types", p: "In Python you don't need to specify a type when defining a variable. int, float, str, and bool are the most basic types.", k: `x = 5          # int\ny = 3.14       # float\nname = "Alice" # str\nis_true = True # bool\n\nprint(type(x)) # <class 'int'>` },
+    { h: "Lists", p: "Defined with square brackets []. Can hold multiple elements, and elements can be changed.", k: `lst = [10, 20, 30, 40]\nlst.append(50)   # add to the end\nlst.remove(20)   # remove an element\nprint(lst[0])    # first element: 10\nprint(len(lst))  # length: 4` },
+    { h: "Conditionals", p: "Conditional logic is done with if / elif / else blocks. Watch your indentation.", k: `x = 10\n\nif x > 0:\n    print("positive")\nelif x == 0:\n    print("zero")\nelse:\n    print("negative")` },
+    { h: "Loops", p: "for repeats a set number of times, while continues as long as its condition holds.", k: `for i in range(5):\n    print(i)   # 0 1 2 3 4\n\ntotal = 0\nfor number in [1, 2, 3, 4, 5]:\n    total += number\nprint(total)  # 15` },
+    { h: "Functions", p: "Defined with def. Can take parameters and return a value with return.", k: `def add(a, b):\n    return a + b\n\ndef greet(name="World"):\n    print(f"Hello, {name}!")\n\nprint(add(3, 5))   # 8\ngreet("Alice")     # Hello, Alice!` },
+    { h: "Dictionaries (dict)", p: "Hold key-value pairs. Defined with curly braces {}.", k: `student = {\n    "name": "Alice",\n    "age": 20,\n    "grade": 95\n}\n\nprint(student["name"])  # Alice\nstudent["age"] = 21\nprint(student.keys())` }
+  ]
+  const c = document.getElementById('notes-list')
+  notlar.forEach(n => {
+    const card = document.createElement('div')
+    card.className = 'card'
+    card.innerHTML = `<h3>${n.h}</h3><p>${n.p}</p><div class="code-block">${n.k}</div>`
+    c.appendChild(card)
+  })
+}
+
+// ── Resizers ───────────────────────────────────────────────
+window.addEventListener('load', function() {
+
+  // Editor / Terminal (up/down)
+  const resizer  = document.getElementById('editor-resizer')
+  const terminal = document.getElementById('terminal-panel')
+  const panel    = document.getElementById('panel-editor')
+  let dragging = false, startY = 0, startH = 0
+
+  resizer.addEventListener('mousedown', e => {
+    dragging = true
+    startY = e.clientY
+    startH = terminal.offsetHeight
+    document.body.style.cursor = 'row-resize'
+    document.body.style.userSelect = 'none'
+    e.preventDefault()
+  })
+
+  // Task: up/down — editor vs terminal
+  const vResizer  = document.getElementById('task-v-resizer')
+  const taskTerm  = document.getElementById('task-terminal-panel')
+  const taskLeft  = document.getElementById('task-left-col')
+  let vDrag = false, vStartY = 0, vStartH = 0
+
+  vResizer.addEventListener('mousedown', e => {
+    vDrag = true; vStartY = e.clientY; vStartH = taskTerm.offsetHeight
+    document.body.style.cursor = 'row-resize'
+    document.body.style.userSelect = 'none'
+    e.preventDefault()
+  })
+
+  // Task: left/right — editor vs task panel
+  const hResizer  = document.getElementById('task-h-resizer')
+  const taskRight = document.getElementById('task-right-col')
+  const taskWrap  = hResizer.parentElement
+  let hDrag = false, hStartX = 0, hStartW = 0
+
+  hResizer.addEventListener('mousedown', e => {
+    hDrag = true; hStartX = e.clientX; hStartW = taskRight.offsetWidth
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+    e.preventDefault()
+  })
+
+  document.addEventListener('mousemove', e => {
+    if (dragging) {
+      const delta = startY - e.clientY
+      const newH  = Math.max(40, Math.min(startH + delta, panel.offsetHeight - 100))
+      terminal.style.height = newH + 'px'
+    }
+    if (vDrag) {
+      const delta = vStartY - e.clientY
+      const newH  = Math.max(40, Math.min(vStartH + delta, taskLeft.offsetHeight - 80))
+      taskTerm.style.height = newH + 'px'
+    }
+    if (hDrag) {
+      const delta = hStartX - e.clientX
+      const newW  = Math.max(150, Math.min(hStartW + delta, taskWrap.offsetWidth - 200))
+      taskRight.style.width = newW + 'px'
+    }
+  })
+
+  document.addEventListener('mouseup', () => {
+    dragging = vDrag = hDrag = false
+    document.body.style.cursor = ''
+    document.body.style.userSelect = ''
+  })
+})
+
+// Check for unsaved files when the window/app is closed
+ipc.on('app-close-requested', async () => {
+  // Write the active tab's latest state to memory
+  if (curPath && editor) {
+    const current = tabs.find(t => t.fullPath === curPath)
+    if (current) current.content = editor.getValue()
+  }
+  const dirtyTabs = tabs.filter(t => t.dirty)
+  for (const tab of dirtyTabs) {
+    const response = await ipc.invoke('ask-save', tab.name)
+    if (response === 2) return // Cancel — don't close
+    if (response === 0) {
+      await ipc.invoke('write-file', { fullPath: tab.fullPath, content: tab.content })
+    }
+    // response === 1 → Don't save, continue
+  }
+  await ipc.invoke('confirm-close')
+})
+
+window.addEventListener('beforeunload', () => {})
+
+// ── Settings ───────────────────────────────────────────────────
+
+const ACCENT_COLORS = [
+  { name: 'Teal',   value: '#4ec9b0', dark: '#0d7a5f', hover: '#0f9a75' },
+  { name: 'Blue',   value: '#569cd6', dark: '#1a5a9e', hover: '#3a82c4' },
+  { name: 'Purple', value: '#c586c0', dark: '#7d3b8a', hover: '#a055a8' },
+  { name: 'Yellow', value: '#dcdcaa', dark: '#8a7a20', hover: '#bab850' },
+  { name: 'Orange', value: '#ce9178', dark: '#8a4030', hover: '#b06050' },
+  { name: 'Green',  value: '#6a9955', dark: '#2d5e20', hover: '#4d8038' },
+]
+
+let currentAccentIdx = 0
+let currentFontSize  = 14
+
+function buildColorSwatches() {
+  const row = document.getElementById('color-swatches')
+  row.innerHTML = ''
+  ACCENT_COLORS.forEach((c, i) => {
+    const sw = document.createElement('div')
+    sw.className = 'color-swatch' + (i === currentAccentIdx ? ' active' : '')
+    sw.style.background = c.value
+    sw.title = c.name
+    sw.onclick = () => applyAccent(i)
+    row.appendChild(sw)
+  })
+}
+
+function applyAccent(idx) {
+  currentAccentIdx = idx
+  const c = ACCENT_COLORS[idx]
+  const root = document.documentElement
+  root.style.setProperty('--accent',       c.value)
+  root.style.setProperty('--accent-dark',  c.dark)
+  root.style.setProperty('--accent-hover', c.hover)
+  buildColorSwatches()
+  // Update the Monaco editor border
+  if (editor) {
+    monaco.editor.setTheme('vs-dark') // forces re-render, theme stays same
+  }
+  try { ipc.invoke('settings-save', { accent: idx }) } catch(e) {}
+}
+
+function changeFontSize(delta, save = true) {
+  currentFontSize = Math.max(10, Math.min(24, currentFontSize + delta))
+  document.getElementById('font-size-val').textContent = currentFontSize
+  document.documentElement.style.setProperty('--ui-font-size', currentFontSize + 'px')
+  document.documentElement.style.setProperty('--term-font-size', currentFontSize + 'px')
+  if (editor) editor.updateOptions({ fontSize: currentFontSize })
+  if (taskEditor) taskEditor.updateOptions({ fontSize: currentFontSize })
+  document.querySelectorAll('.term-body').forEach(el => el.style.fontSize = currentFontSize + 'px')
+  const taskContent = document.getElementById('task-content')
+  if (taskContent) taskContent.style.fontSize = currentFontSize + 'px'
+  document.querySelectorAll('#py-input, #task-py-input').forEach(el => el.style.fontSize = currentFontSize + 'px')
+  if (save) try { ipc.invoke('settings-save', { fontSize: currentFontSize }) } catch(e) {}
+}
+
+function openSettings() {
+  buildColorSwatches()
+  document.getElementById('font-size-val').textContent = currentFontSize
+  document.getElementById('settings-overlay').classList.add('open')
+}
+
+function closeSettings() {
+  document.getElementById('settings-overlay').classList.remove('open')
+}
+
+function closeSettingsOutside(e) {
+  if (e.target === document.getElementById('settings-overlay')) closeSettings()
+}
+
+// Load settings via IPC (from Electron's userData folder)
+async function loadSettings() {
+  try {
+    const s = await ipc.invoke('settings-load')
+    if (s.accent != null) applyAccent(s.accent)
+    if (s.fontSize != null) {
+      currentFontSize = s.fontSize
+      changeFontSize(0, false)  // applies everywhere, doesn't save
+    }
+  } catch(e) {}
+}
+loadSettings()
+</script>
+</body>
+</html>
